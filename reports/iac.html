@@ -1,0 +1,1103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snyk IaC Report (sample) — Snyk Vulnerability Report</title>
+<style>
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;background:#E9E8ED;color:#14121A;
+  font-family:"Geist", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;-webkit-font-smoothing:antialiased;
+}
+a{color:#6F00DD;text-decoration:none;border-bottom:1px solid rgba(111,0,221,.25)}
+a:hover{color:#8F3CE8;border-bottom-color:#8F3CE8}
+
+/* ---- clean bill of health ------------------------------------------
+   The scope table on a zero-findings report. It is the only evidence the
+   document carries, so it is set as a record, not as prose. */
+.cb{margin:10px 0 0;border-top:1px solid #E4E3E8}
+.cb-row{display:flex;gap:12px;padding:6px 0;border-bottom:1px solid #E4E3E8;align-items:baseline}
+.cb-k{flex:0 0 130px;font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:9.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:#6B6B72}
+.cb-v{flex:1;font-size:12.5px;line-height:1.6;display:flex;flex-wrap:wrap;gap:4px}
+.cb-tag{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:11px;background:#FFFFFF;
+  border:1px solid #E4E3E8;border-radius:3px;padding:1px 6px}
+.cb-tag--more{color:#6B6B72;border-style:dashed}
+
+/* ---- page frame ---------------------------------------------------- */
+.report{display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px 0 60px}
+.page{
+  position:relative;width:210mm;min-height:296mm;background:#FFFFFF;
+  box-shadow:0 2px 10px rgba(11,6,19,.14);padding:11mm 9mm 9mm;
+  display:flex;flex-direction:column;
+}
+.page--cover{padding:0}
+.page--flow{min-height:0}
+
+.rh{display:flex;justify-content:space-between;align-items:center;
+    border-bottom:1px solid #E4E3E8;padding-bottom:8px;margin-bottom:9mm}
+.rh span,.rf span{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10px;letter-spacing:.14em;
+    text-transform:uppercase;color:#6B6B72}
+.rf{margin-top:auto;padding-top:6mm;display:flex;justify-content:space-between}
+.rf span{font-size:9.5px;letter-spacing:.06em}
+
+/* ---- cover ---------------------------------------------------------- */
+.cv-hero{position:relative;background:#0B0613;color:#fff;padding:18mm 14mm 14mm;overflow:hidden}
+.cv-glow{position:absolute;inset:0;background:radial-gradient(120% 120% at 100% 0%,
+    rgba(111,0,221,.6) 0%,rgba(42,15,102,.34) 45%,rgba(11,6,19,0) 78%)}
+.cv-top{position:relative;display:flex;justify-content:space-between;align-items:flex-start}
+.cv-logo{height:24px;width:auto;display:block}
+.cv-wordmark{font-size:27px;font-weight:700;letter-spacing:-.045em;color:#fff;line-height:1;display:block}
+.cv-id{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:rgba(255,255,255,.6);text-align:right;line-height:1.8}
+.cv-h1{position:relative;margin:24mm 0 0;font-size:36px;line-height:1.12;
+    letter-spacing:-.025em;font-weight:700;max-width:15ch}
+.cv-sub{position:relative;margin:14px 0 0;font-size:14px;line-height:1.55;
+    color:rgba(255,255,255,.72);max-width:56ch}
+.cv-rule{position:relative;height:2px;background:linear-gradient(90deg, #6F00DD 0%, #E501FB 45%, #FF8904 100%);margin:20mm 0 0}
+.cv-body{padding:12mm 14mm 0;flex:1}
+.cv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10mm 12mm}
+.cv-grid .v{font-size:15px;font-weight:600;line-height:1.45}
+.cv-grid .v small{font-weight:400;color:#4A4A52;font-size:13px}
+.cv-foot{padding:0 14mm 12mm;display:flex;justify-content:space-between}
+.cv-foot span{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:9.5px;letter-spacing:.06em;
+    text-transform:uppercase;color:#6B6B72}
+.confid{margin:10mm 0 0;font-size:10.5px;line-height:1.65;color:#6B6B72;
+    border-top:1px solid #E4E3E8;padding-top:10px}
+
+/* ---- typography ----------------------------------------------------- */
+h2.sec{margin:0 0 4px;font-size:22px;font-weight:700;letter-spacing:-.02em}
+h3.sub{margin:6mm 0 8px;font-size:14px;font-weight:600}
+p.lede{margin:0 0 7mm;font-size:12.5px;line-height:1.6;color:#4A4A52;max-width:82ch}
+.eyebrow{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:9px;letter-spacing:.14em;
+    text-transform:uppercase;color:#6B6B72;margin-bottom:6px}
+.lbl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6B72;
+    font-weight:600;margin-bottom:4px}
+.mono{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:11px;overflow-wrap:anywhere}
+.muted{color:#6B6B72}
+.faint{color:#9A9AA0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---- cards ---------------------------------------------------------- */
+.card{border:1px solid #E4E3E8;border-radius:8px;overflow:hidden;margin-bottom:5mm}
+.card--mt{margin-top:12mm}
+.card__h{background:#FAFAFB;border-bottom:1px solid #E4E3E8;padding:9px 14px;
+    font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4A4A52}
+.card__b{padding:14px}
+.pad{border:1px solid #E4E3E8;border-radius:8px;padding:14px 16px}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6mm;margin-bottom:6mm}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:9px 16px;font-size:12px;line-height:1.55}
+.kv--tight{grid-template-columns:120px minmax(0,1fr);gap:8px 12px;font-size:12px;line-height:1.5}
+.kv--narrow{grid-template-columns:78px minmax(0,1fr);gap:7px 10px;font-size:11.5px;line-height:1.45}
+.kv .k{color:#6B6B72}
+
+.note{border:1px solid #E4E3E8;border-radius:8px;padding:14px 16px}
+.note--purple{border-left:3px solid #6F00DD;background:#FBF8FE}
+.note--danger{border-left:3px solid #AB1A1A;background:#FEFAFA}
+.note--good{border-left:3px solid #00875A;background:#FAFDFB}
+.note__t{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.note--purple .note__t{color:#5B1BAF}
+.note--danger .note__t{color:#8C0615}
+.note p{margin:0;font-size:12.5px;line-height:1.65;color:#2F2F36}
+
+/* ---- stats ---------------------------------------------------------- */
+.glance{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.glance>div{padding:14px;border-right:1px solid #EDEDEF}
+.glance>div:last-child{border-right:0}
+.glance .n{font-size:26px;font-weight:700;letter-spacing:-.03em}
+.glance .l{font-size:11px;color:#6B6B72;margin-top:2px}
+.bigrow{display:flex;gap:10mm;align-items:flex-start;margin-bottom:7mm;flex-wrap:wrap}
+.big .l{font-size:11px;color:#6B6B72;margin-bottom:2px}
+.big .n{font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.tiles{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:260px}
+.tile{border-radius:8px;padding:10px 12px}
+.tile .t{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500}
+.tile .n{font-size:26px;font-weight:700;letter-spacing:-.03em;margin-top:6px}
+
+.sev-badge{display:inline-flex;width:16px;height:16px;border-radius:4px;color:#fff;
+    font-size:10px;font-weight:700;align-items:center;justify-content:center;flex:none}
+.sev-badge--lg{width:24px;height:24px;border-radius:6px;font-size:13px}
+.sev-badge--md{width:17px;height:17px}
+.sv-critical{background:#AB1A1A}
+.tint-critical{background:#FDE8E9}
+.fg-critical{color:#AB1A1A}
+.sv-high{background:#CE501B}
+.tint-high{background:#FDEADE}
+.fg-high{color:#CE501B}
+.sv-medium{background:#D68000}
+.tint-medium{background:#FDF1DA}
+.fg-medium{color:#D68000}
+.sv-low{background:#88879E}
+.tint-low{background:#F1F1F3}
+.fg-low{color:#88879E}
+
+.legend{flex:1;display:flex;flex-direction:column;gap:6px;font-size:11.5px;min-width:0}
+.legend .row{display:grid;grid-template-columns:9px minmax(0,1fr) auto;
+    align-items:center;gap:7px;line-height:1.3}
+.legend .sw{width:9px;height:9px;border-radius:2px}
+.legend .l{min-width:0}
+/* Never break a figure. A count and a percentage split over two lines is
+   unreadable, and it is the one thing here that must stay scannable. */
+.legend .v{color:#4A4A52;font-variant-numeric:tabular-nums;
+    white-space:nowrap;text-align:right}
+/* The donut gives up 12px so the legend can hold "Open Source" on one line
+   inside a half-width card. */
+.chartrow{display:flex;align-items:center;gap:12px}
+.chartrow>svg{width:92px;height:92px;flex:none}
+
+.bars{display:flex;flex-direction:column;gap:10px;font-size:12px}
+.bar__top{display:flex;justify-content:space-between;margin-bottom:5px;gap:10px}
+.bar__top .v{color:#4A4A52;font-variant-numeric:tabular-nums;flex:none}
+.bar__track{height:6px;border-radius:999px;background:#F1F1F3}
+.bar__fill{height:6px;border-radius:999px}
+
+.dot{width:7px;height:7px;border-radius:999px;display:inline-block;flex:none}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid #E4E3E8;
+    border-radius:999px;padding:2px 9px 2px 3px;background:#FFFFFF;font-size:12px}
+.pill--plain{border-radius:6px;padding:3px 9px;font-size:11.5px;gap:6px}
+.tag{display:inline-block;border:1px solid #E4E3E8;border-radius:4px;padding:2px 7px;
+    font-size:10.5px;color:#4A4A52;background:#FAFAFB}
+.reach{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600}
+
+/* ---- tables --------------------------------------------------------- */
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{text-align:left;padding:8px 10px;border-bottom:1.5px solid #14121A;
+    font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#4A4A52;font-weight:600}
+tbody td{padding:7px 10px;border-bottom:1px solid #F4F4F6;vertical-align:top}
+.card table thead th{border-bottom:1px solid #EDEDEF;padding:8px 14px}
+.card table tbody td{padding:7px 14px}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Ecosystem badge. Fixed width so a column of them lines up, and monospace
+   so a 2-char and a 4-char code sit at the same optical weight. */
+.eco{display:inline-flex;align-items:center;justify-content:center;
+  min-width:30px;height:15px;padding:0 4px;border-radius:3px;color:#fff;
+  font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:8.5px;font-weight:700;letter-spacing:.04em;
+  vertical-align:middle;flex:none}
+/* Top-aligned, not centred: a project name that wraps to three lines would
+   otherwise leave its badge floating in the middle of the cell, detached
+   from the line it labels. */
+.eco-row{display:inline-flex;align-items:flex-start;gap:7px;min-width:0}
+.eco-row .eco{margin-top:1px}
+/* On screen the register scrolls inside one viewport-height pane with a
+   sticky header, so 9,000 rows are browsable without an endless page. In
+   print the pane is unset entirely and the table paginates as before -- a
+   fixed-height scroller would otherwise clip everything below the fold and
+   silently drop most of the register from the PDF. */
+/* The contents list of detail pages, same treatment as the register: a
+   scroll pane on screen, released for print. Without it, --top all puts
+   thousands of contents lines ahead of the report. */
+.toc__scroll{max-height:46vh;overflow:auto}
+.toc__more{padding:8px 0 0;font-size:11px;color:#6B6B72}
+.print-only{display:none}
+@media print{
+  .toc__scroll{max-height:none;overflow:visible}
+  .print-only{display:block}
+  /* Paper cannot scroll, so the tail is hidden rather than printed. */
+  .toc__scroll[data-print-limit] .toc__s:nth-of-type(n+61){display:none}
+}
+.reg-scroll{max-height:72vh;overflow:auto;border:1px solid #E4E3E8;border-radius:8px}
+.reg-scroll .reg{margin:0}
+.reg thead th{position:sticky;top:0;z-index:2;background:#FFFFFF;
+  box-shadow:inset 0 -2px 0 #14121A}
+@media print{
+  .reg-scroll{max-height:none;overflow:visible;border:0;border-radius:0}
+  .reg thead th{position:static;box-shadow:none}
+}
+.reg{table-layout:fixed;font-size:11.5px}
+.reg th{cursor:pointer;line-height:1.3;padding:8px 7px}
+.reg td{padding:8px 7px}
+/* A reference is one token. Letting VULN-001 break after the hyphen made
+   every row two lines tall for no reason. */
+.reg .ref{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10.5px;color:#6F00DD;white-space:nowrap}
+.reg .ttl{font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.reg .loc{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10.5px;font-weight:400;color:#6B6B72;
+    margin-top:2px;overflow-wrap:anywhere}
+.reg .ids{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10.5px;color:#4A4A52;line-height:1.5;overflow-wrap:anywhere}
+/* Break a long target at a slash or hyphen, never mid-word: "snyk-abhay/
+   snyk-" then "bulk" is harder to read than a slightly narrower column. */
+.reg .proj{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10.5px;color:#4A4A52;
+  word-break:normal;overflow-wrap:normal}
+/* Wrap between identifiers, never inside one. nowrap stopped CVE-2024-38475
+   breaking mid-token, but a cell holding "CWE-20, CWE-502" then overflowed
+   into the neighbouring column and printed on top of it. Breaking at the
+   space gives both. */
+.reg .ids{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10.5px;white-space:normal}
+.reg .id1{white-space:nowrap}
+/* Belt and braces: a fixed-layout cell must clip rather than paint over the
+   column beside it, whatever ends up inside. */
+.reg td{overflow:hidden}
+.idx-row:hover{background:#FBF8FE}
+
+/* ---- table of contents ---------------------------------------------- */
+.toc{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.toc__r{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dotted #D8D8DA}
+.toc__r .n{width:26px;color:#6F00DD;font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:11px;flex:none}
+.toc__r .t{font-weight:600}
+.toc__r .sp{flex:1}
+.toc__r .p{font-variant-numeric:tabular-nums;color:#4A4A52;flex:none}
+.toc__s{display:flex;align-items:baseline;gap:10px;padding:6px 0 6px 36px;
+    border-bottom:1px dotted #EDEDEF;font-size:12.5px}
+.toc__s .t{color:#2F2F36;overflow-wrap:anywhere}
+.toc__s .r{color:#9A9AA0;font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10.5px;flex:none}
+
+/* ---- finding detail -------------------------------------------------- */
+/* A full hairline border. The three-sided rule was only ever three-sided
+   because the severity bar supplied the top edge; without it the card was
+   open along the top. */
+/* A finding is a block, not a sheet. break-inside:avoid keeps it whole, so
+   Chrome fits two or three short findings on a printed page and gives a long
+   one the space it needs. A finding taller than a page still breaks, which is
+   the correct fallback -- browsers ignore avoid when honouring it is
+   impossible. */
+.fd{break-inside:avoid;page-break-inside:avoid;padding-bottom:6mm;margin-bottom:6mm;
+  border-bottom:1px solid #EDEDEF}
+.fd:last-child{border-bottom:0;margin-bottom:0}
+.fd-ref{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+  color:#6B6B72;margin-bottom:5px}
+.fd-hd{border:1px solid #E4E3E8;border-radius:8px;overflow:hidden;margin-bottom:2.5mm}
+/* No severity-coloured rule across the top, and no chip beside the title.
+   A 3px bar in a warning colour reads as an alert banner rather than a
+   document, and it competed with the two other things already carrying that
+   colour. Severity is stated once, in the rightmost metric cell, where it is
+   a fact among facts. The extra breathing room is what replaces it. */
+/* The title zone carries a severity wash -- the same tints the chips and
+   table rows use, so a reader learns one colour language, not two.
+   A wash rather than the old 3px bar: the bar read as an alert banner and
+   shouted at the same volume for every severity, whereas a tint is felt
+   before it is read and still lets Critical look worse than Medium.
+   Only this zone is tinted. Carrying it through the metrics strip and the
+   blocks below would swamp the page in colour and make the numbers harder
+   to read, which is the opposite of the point. */
+.fd-hd__t{padding:16px 16px 13px;border-bottom:1px solid rgba(11,6,19,.06)}
+/* One step deeper than the shared chip/row tints, and scoped to this zone.
+   At full-page size the lighter wash read as "slightly off-white" rather
+   than as a severity; a header the reader is meant to judge at a glance
+   needs a step in value, not only in hue. Chips and table rows keep the
+   lighter tokens, where a stronger fill would fight the text. */
+.fd-hd__t.tint-critical{background:#F9D3D6}
+.fd-hd__t.tint-high{background:#FBDCC8}
+.fd-hd__t.tint-medium{background:#FCE9C4}
+.fd-hd__t.tint-low{background:#ECECEF}
+.fd-hd h3{margin:0;font-size:17.5px;font-weight:700;letter-spacing:-.015em;
+    line-height:1.25;overflow-wrap:anywhere}
+.fd-crumbs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:9px;font-size:11px;
+    color:#6B6B72;font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;letter-spacing:.06em;text-transform:uppercase}
+.fd-crumbs .sep{color:#D8D8DA}
+.fd-crumbs .hi{color:#6F00DD}
+.fd-metrics{display:grid;background:#fff}
+/* Values sit on a common baseline. Grid already equalises cell heights, so
+   making each cell a column and pushing the value down means a label that
+   wraps to two lines (EXPLOIT MATURITY) no longer drops its value below the
+   values either side of it. */
+.fd-metrics>div{padding:7px 12px;border-right:1px solid #EDEDEF;min-width:0;
+    display:flex;flex-direction:column}
+.fd-metrics>div:last-child{border-right:0}
+.fd-metrics .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#6B6B72}
+.fd-metrics .v{font-size:14px;font-weight:700;margin-top:auto;padding-top:3px}
+.fd-metrics .v--sm{font-size:12.5px;font-weight:600}
+.fd-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:5mm;margin-bottom:3mm}
+/* Severity moved into the header metrics, so the attribute list spans the
+   full width and its pairs flow into two columns instead of one long run. */
+.fd-attrs{margin-bottom:3mm}
+/* Four grid tracks, so pairs place as label,value,label,value and flow two
+   per row. The CSS multi-column property cannot do this, because .kv is
+   itself a grid container. NB: no backticks in here -- this whole stylesheet
+   is a template literal, and one would end it. */
+.fd-attrs .kv--narrow{grid-template-columns:78px minmax(0,1fr) 78px minmax(0,1fr);
+  column-gap:8mm}
+.fd-sev{display:inline-flex;align-items:center;gap:6px}
+.fd-pkg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.fd-pkg>div{padding:11px 13px;border-right:1px solid #EDEDEF;min-width:0}
+.fd-pkg>div:last-child{border-right:0}
+.fd-pkg .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#6B6B72;margin-bottom:3px}
+.fd-pkg .v{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:11.5px;overflow-wrap:anywhere;line-height:1.45}
+.fd-2col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6mm}
+.fd-2col ul{margin:0;padding-left:16px;font-size:11.5px;line-height:1.6;color:#4A4A52}
+.fd-rem ol{margin:0;padding-left:17px;font-size:12px;line-height:1.5;color:#2F2F36;
+    display:flex;flex-direction:column;gap:4px}
+
+/* ---- Snyk's markdown write-ups: Details and remediation advice --------- */
+/* Flows across pages on purpose: a write-up can be longer than a page, and an
+   avoid-break box that tall would be pushed whole onto the next one. */
+.fd-desc{margin:0 0 3mm}
+.md{font-size:11.5px;line-height:1.6;color:#2F2F36}
+.md-src{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#6B6B72;margin-bottom:4px}
+.md-p{margin:0 0 7px}
+.md-h{margin:11px 0 5px;font-size:12.5px;font-weight:700;color:#14121A;break-after:avoid}
+.md code{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10.5px;background:#FAFAFB;
+    border:1px solid #EDEDEF;border-radius:4px;padding:0 4px}
+.md-list{margin:0 0 7px;padding-left:18px}
+.md-list li{margin:2px 0}
+.md-pre{margin:0 0 8px;padding:8px 10px;font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10.5px;line-height:1.5;
+    background:#FAFAFB;border:1px solid #EDEDEF;border-radius:6px;white-space:pre-wrap;
+    overflow-wrap:anywhere;break-inside:avoid}
+.md-table{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:10.5px;line-height:1.5}
+.md-table th{background:#FAFAFB;text-align:left;font-size:9.5px;letter-spacing:.06em;
+    text-transform:uppercase;color:#6B6B72}
+.md-table th,.md-table td{border:1px solid #EDEDEF;padding:5px 7px;vertical-align:top}
+.md-table tr{break-inside:avoid}
+.md a{color:inherit;text-decoration:underline}
+
+/* ---- Expandable step-by-step data-flow diagram ------------------------ */
+.fl{margin-top:12px;border:1px solid #E4E3E8;border-radius:8px;background:#FAFAFB;padding:10px 12px}
+.fl summary{cursor:pointer;list-style:none}
+.fl summary::-webkit-details-marker{display:none}
+.fl summary::before{content:'▸';display:inline-block;width:12px;color:#6B6B72;transition:transform .15s}
+.fl details[open]>summary::before,.fl[open]>summary::before{transform:rotate(90deg)}
+.fl-h{font-size:13px;font-weight:700}
+.fl-h span{font-weight:400;color:#6B6B72}
+.fl-route{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 6px}
+.fl-node{display:flex;flex-direction:column;padding:6px 10px;border:1px solid #E4E3E8;border-radius:8px;
+    background:#fff;text-decoration:none;color:#14121A;font-size:11px;line-height:1.3}
+.fl-node small{color:#6B6B72;font-size:9.5px}
+.fl-node--source{border-color:#9DB7E8;background:#EEF3FC}
+.fl-node--sink{border-color:#EBCF6B;background:#FDF4E1}
+.fl-arrow{color:#6B6B72;font-size:14px}
+.fl-hint{margin:0 0 8px;font-size:10.5px;color:#6B6B72}
+.fl-file{margin-top:6px;border-top:1px solid #EDEDEF;padding-top:6px}
+.fl-file>summary{display:flex;align-items:baseline;gap:8px;font-size:11.5px;padding:3px 0}
+.fl-file>summary b{color:#14121A}
+.fl-count{margin-left:auto;font-size:10px;color:#6B6B72}
+.fl-steps{margin:4px 0 0 12px;border-left:2px solid #EDEDEF;padding-left:10px;display:grid;gap:5px}
+.fl-step{border:1px solid #EDEDEF;border-radius:6px;background:#fff}
+.fl-step>summary{display:flex;align-items:center;gap:8px;padding:5px 8px;font-size:11px}
+.fl-step--source{border-color:#9DB7E8}
+.fl-step--sink{border-color:#E3C55A;box-shadow:0 0 0 1px #F3DE94 inset}
+.fl-num{display:inline-flex;justify-content:center;min-width:20px;padding:0 5px;border-radius:999px;
+    border:1px solid #D8D8DA;font-size:10px;color:#4A4A52}
+.fl-step--sink .fl-num{background:#FCE9A6;border-color:#EBCF6B;color:#14121A}
+.fl-step--source .fl-num{background:#DCE6FA;border-color:#9DB7E8;color:#14121A}
+.fl-role{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:#6B6B72;min-width:40px}
+.fl-pos{font-size:10.5px;color:#6B6B72}
+.fl-snip{font-size:11px;color:#2457C5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.fl-code{border-top:1px solid #EDEDEF;font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10.5px;line-height:1.55;
+    padding:4px 0;overflow-x:auto}
+.fl-line{display:grid;grid-template-columns:42px minmax(0,1fr)}
+.fl-line--hit{background:#FDF4E1}
+.fl-ln{color:#A0A0A8;text-align:right;padding-right:10px;user-select:none}
+.fl-line--hit .fl-ln{color:#14121A;font-weight:700}
+.fl-tx{white-space:pre-wrap;word-break:break-all;tab-size:2;padding-right:8px;color:#2F2F36}
+.fl-tx mark{background:#FCE9A6;outline:1px solid #E3C55A;border-radius:2px;color:inherit}
+.fl-none{margin:0;padding:6px 10px;border-top:1px solid #EDEDEF;font-size:10.5px;color:#6B6B72;font-style:italic}
+/* On paper there is nothing to click: show every section, and drop the hint. */
+@media print{
+  .fl details>*:not(summary){display:block!important}
+  .fl summary::before,.fl-hint{display:none}
+  .fl-step{break-inside:avoid}
+}
+
+/* ---- Snyk Code data flow and source excerpt --------------------------- */
+/* Modelled on the Snyk UI's own data-flow panel: steps grouped by file and
+   then by line, the code at each step, Source and Sink tagged, the sink row
+   boxed. Divs, not a table -- .card table rules would restyle a table here. */
+.fd-msg{margin:10px 0 0;font-size:12px;line-height:1.5;color:#2F2F36}
+.df{margin-top:12px;border:1px solid #E4E3E8;border-radius:8px;background:#FAFAFB;
+    padding:10px 12px 8px}
+.df__h{font-size:13px;font-weight:700;margin-bottom:6px}
+.df__h span{font-weight:400;color:#6B6B72}
+.df__file{margin-top:4px}
+.df__fh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 2px;
+    font-size:11.5px;color:#4A4A52}
+.df__fh b{color:#14121A}
+.df__row{display:grid;grid-template-columns:58px minmax(0,1fr) auto 50px;align-items:center;gap:10px;
+    margin-left:12px;padding:5px 8px;border-left:1px dashed #CFCFD4}
+.df__row--sink{border:1px solid #8E8E96;border-radius:6px;background:#fff;margin-left:4px}
+.df__pos{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10.5px;color:#6B6B72;text-align:right;
+    border-right:1px solid #E4E3E8;padding-right:8px}
+.df__row--sink .df__pos{font-weight:700;color:#14121A}
+.df__code{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:11px;color:#2457C5;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+.df__row--sink .df__code{font-weight:700}
+.df__code--none{color:#6B6B72;font-family:inherit;font-style:italic}
+.df__tag{font-size:8.5px;letter-spacing:.06em;color:#6B6B72;border:1px solid #D8D8DA;
+    border-radius:4px;padding:1px 5px;background:#F4F4F6}
+.df__n{justify-self:end;font-size:10px;color:#4A4A52;border:1px solid #D8D8DA;border-radius:999px;
+    padding:1px 7px;background:#fff;white-space:nowrap}
+.df__row--sink .df__n{background:#FCE9A6;border-color:#EBCF6B;color:#14121A}
+.src{margin-top:10px;border:1px solid #E4E3E8;border-radius:8px;overflow:hidden}
+.src__fh{padding:7px 12px;background:#FAFAFB;border-bottom:1px solid #E4E3E8;
+    font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:11px;color:#4A4A52}
+.src__fh b{color:#14121A}
+.src__l{display:grid;grid-template-columns:40px minmax(0,1fr) auto;font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;
+    font-size:10.5px;line-height:1.6}
+.src__l--hit{background:#FDF4E1}
+.src__n{color:#A0A0A8;text-align:right;padding-right:10px;user-select:none}
+.src__l--hit .src__n{color:#14121A;font-weight:700}
+.src__c{white-space:pre-wrap;word-break:break-all;tab-size:2;padding-right:8px;color:#2F2F36}
+.src__c mark{background:#FCE9A6;outline:1px solid #E3C55A;border-radius:2px;color:inherit}
+.src__s{padding:0 8px;font-size:9px;color:#4A4A52;white-space:nowrap}
+.src__gap{font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:10px;color:#A0A0A8;background:#F4F4F6;
+    padding:1px 0 1px 30px}
+
+/* ---- register controls (screen only) --------------------------------- */
+/* Two stacked rows: search plus dropdowns, then the toggle chips. Cramming
+   all of it onto one line pushed the search box down to a stub. */
+.ctl__r{display:flex;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
+.sel{border:1px solid #D8D8DA;border-radius:6px;padding:7px 9px;font:inherit;font-size:12px;
+  background:#fff;color:#14121A;max-width:230px;flex:0 1 auto;cursor:pointer}
+.sel:focus{outline:2px solid rgba(111,0,221,.3);outline-offset:1px}
+/* A hairline between the severity group and the status group, so two sets of
+   toggles do not read as one long undifferentiated row of buttons. */
+.ctl__sep{width:1px;align-self:stretch;background:#E4E3E8;margin:0 3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+    padding:10px 12px;border:1px solid #E4E3E8;border-radius:8px;background:#FAFAFB;margin-bottom:2.5mm}
+.ctl input{flex:1 1 220px;min-width:0;border:1px solid #D8D8DA;border-radius:6px;padding:7px 11px;
+    font-size:12.5px;font-family:inherit;background:#FFFFFF;color:#14121A}
+.ctl input::placeholder{color:#9A9AA0}
+.ctl input:focus{outline:2px solid rgba(111,0,221,.3);outline-offset:1px}
+.ctl__g{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #D8D8DA;background:#FFFFFF;
+    color:#4A4A52;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:500;
+    font-family:inherit;cursor:pointer}
+.btn:hover{background:#F4F4F6}
+.btn[aria-pressed="true"]{background:#F3E9FE;color:#3E1E93;border-color:#C9A6F5}
+.btn .c{color:#6B6B72;font-variant-numeric:tabular-nums}
+
+/* ---- print ----------------------------------------------------------- */
+/* Every printed sheet gets its own margin.
+   This was margin:0, with the white space drawn by .page's padding instead.
+   That works only while a section fits on one sheet: padding applies at the
+   start and end of the element, so a section spanning several pages had
+   NOTHING between its continuation pages and the paper edge -- the register,
+   the contents list and the detail flow were all cropped mid-content.
+   The page box is the only thing that repeats per sheet, so the margin
+   belongs here. */
+@page{size:A4}
+/* Margins and the running header/footer are emitted per report by
+   pageBoxCss() in html.mts, which needs the report's own title and holder
+   strings; only the sheet size is static enough to live here. */
+@media print{
+  body{background:#FFFFFF}
+  .no-print{display:none!important}
+  /* Block, not flex: as a centred flex item a width:auto .page would
+     shrink-to-fit its own content and every sheet would end up a
+     different width. As a block it fills the page box exactly. */
+  .report{display:block;gap:0;padding:0}
+  /* The page box now provides the margin, so the on-screen sheet padding
+     must not be added on top of it or every page is inset twice. */
+  /* width too: the on-screen sheet is a fixed 210mm, but in print the page
+     box is already 190mm wide after its margins, so leaving 210mm here
+     overflows the printable area and Chrome clips ~10mm off the right. */
+  .page{box-shadow:none!important;margin:0!important;padding:0!important;
+    width:auto!important;min-height:0!important;break-after:page;break-inside:auto}
+  .page:last-of-type{break-after:auto}
+  /* The page-box running header/footer replace these in print; leaving
+     both would print the section header twice on a section's first sheet. */
+  .rh,.rf{display:none!important}
+  .avoid-break{break-inside:avoid}
+  a{color:#14121A;border-bottom:0}
+  a[href]:after{content:""}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+  h1,h2,h3,h4{break-after:avoid}
+  p,li{orphans:3;widows:3}
+}
+</style>
+<style>@page{
+  margin:17mm 10mm 15mm;
+  @top-left{content:"Snyk IaC Report (sample)";font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:7.5pt;letter-spacing:.08em;color:#6B6B72;vertical-align:bottom;padding-bottom:3mm}
+  @top-right{content:"Acme Corp (sample data)";font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:7.5pt;letter-spacing:.08em;color:#6B6B72;vertical-align:bottom;padding-bottom:3mm}
+  @bottom-left{content:"Confidential";font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:7.5pt;letter-spacing:.08em;color:#6B6B72;vertical-align:top;padding-top:3mm}
+  @bottom-right{content:"Page " counter(page);font-family:ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;font-size:7.5pt;letter-spacing:.08em;color:#6B6B72;vertical-align:top;padding-top:3mm}
+}
+/* The cover bleeds to the paper edge, so it has no margin for a box to sit
+   in; blank them explicitly rather than relying on the zero margin. */
+@page :first{
+  margin:0;
+  @top-left{content:""} @top-right{content:""}
+  @bottom-left{content:""} @bottom-right{content:""}
+}</style></head>
+<body><div class="report">
+<section class="page page--cover" data-page="cover">
+  <div class="cv-hero">
+    <div class="cv-glow"></div>
+    <div class="cv-top">
+      <span class="cv-wordmark">snyk</span>
+      <div class="cv-id"><div>Confidential</div></div>
+    </div>
+    <h1 class="cv-h1">Snyk IaC Report (sample)</h1>
+    <p class="cv-sub">Consolidated Snyk IaC findings across 2 projects.</p>
+    <div class="cv-rule"></div>
+  </div>
+  <div class="cv-body">
+    <div class="cv-grid">
+      <div><div class="eyebrow">Prepared for</div><div class="v">Acme Corp (sample data)</div></div><div><div class="eyebrow">Prepared by</div><div class="v">snyk-auto-report<br><small>Snyk CSV export</small></div></div><div><div class="eyebrow">Scope</div><div class="v">Organisation: acme-platform<br><small>2 projects</small></div></div><div><div class="eyebrow">Period covered</div><div class="v">Point-in-time snapshot<br><small>Generated December 4, 2026 at 2:45 PM</small></div></div>
+    </div>
+    <div class="card avoid-break card--mt"><div class="card__h">Report at a glance</div><div class="glance"><div><div class="n">8</div><div class="l">Issues reported</div></div><div><div class="n" style="color:#6F00DD">5</div><div class="l">Unique vulnerabilities</div></div><div><div class="n" style="color:#AB1A1A">2</div><div class="l">Critical</div></div><div><div class="n">0.0%</div><div class="l">Have a fix available</div></div></div></div>
+    <p class="confid">Confidential. This document contains unremediated vulnerability detail,
+      including package versions and file paths, and is restricted to Acme Corp (sample data) and its
+      authorised security personnel. Figures are a point-in-time snapshot of the data source named
+      above and will drift as branches advance and scans re-run.</p>
+  </div>
+  <div class="cv-foot"><span>Confidential — Acme Corp (sample data)</span><span>Page 1</span></div>
+</section>
+<section class="page " data-page="report-details">
+  <div class="rh"><span>Snyk IaC Report (sample)</span><span>Acme Corp (sample data)</span></div>
+  <h2 class="sec">Report Details</h2>
+     <p class="lede">Parameters, coverage and filters used to produce this report. Every value
+       below comes from the data source itself or from the flags this run was given.</p>
+     <div class="card avoid-break "><div class="card__h">Filtered by</div><div class="card__b"><div class="kv"><div class="k">Severity</div><div><div class="ctl__g"><span class="pill"><span class="sev-badge sv-critical">C</span>Critical<span class="muted" style="font-variant-numeric:tabular-nums">2</span></span><span class="pill"><span class="sev-badge sv-high">H</span>High<span class="muted" style="font-variant-numeric:tabular-nums">3</span></span><span class="pill"><span class="sev-badge sv-medium">M</span>Medium<span class="muted" style="font-variant-numeric:tabular-nums">1</span></span><span class="pill"><span class="sev-badge sv-low">L</span>Low<span class="muted" style="font-variant-numeric:tabular-nums">2</span></span></div></div><div class="k">Issue status</div><div>Open 6 · Fixed 2</div><div class="k">Scanners</div><div>Snyk IaC</div><div class="k">Filters applied</div><div>period: all time; severity: all; scanners: all; excluding deleted issues; status: open, resolved</div><div class="k">Results limited to</div><div>all 8 issues listed in the register · detailed write-ups for the top 8 by risk score</div></div></div></div><div class="card avoid-break "><div class="card__h">Report inputs</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div style="padding:14px;border-right:1px solid #EDEDEF"><div class="kv kv--tight"><div class="k">Data source</div><div>Snyk CSV export</div><div class="k">Source</div><div><span class="mono">/Users/abhay/Documents/Snyk_Work/snyk-auto-report/templates/iac.csv</span></div><div class="k">Organisations</div><div>acme-platform</div><div class="k">Generated</div><div>December 4, 2026 at 2:45 PM</div></div></div>
+      <div style="padding:14px"><div class="kv kv--tight"><div class="k">Rows read</div><div>8</div><div class="k">Deleted</div><div>0</div><div class="k">Unparseable</div><div>0</div><div class="k">Duplicates collapsed</div><div>0</div><div class="k">Issues reported</div><div><b>8</b></div></div></div>
+    </div></div><div class="card avoid-break "><div class="card__h">Projects in scope</div><table><thead><tr><th>Project</th><th>Type</th><th>Target</th><th class="num">Issues</th></tr></thead>
+     <tbody><tr>
+        <td><span class="eco-row"><span class="eco" style="background:#7B42BC" title="IaC">IAC</span><span class="mono">acme/infra-terraform:modules/data</span></span></td>
+        <td class="muted">IaC</td>
+        <td class="mono muted">acme/infra-terraform</td>
+        <td class="num"><b>5</b></td></tr><tr>
+        <td><span class="eco-row"><span class="eco" style="background:#7B42BC" title="IaC">IAC</span><span class="mono">acme/infra-terraform:modules/network</span></span></td>
+        <td class="muted">IaC</td>
+        <td class="mono muted">acme/infra-terraform</td>
+        <td class="num"><b>3</b></td></tr></tbody></table></div>
+  <div class="rf"><span>Confidential — Acme Corp (sample data)</span><span>Page 2</span></div>
+</section>
+<section class="page " data-page="contents">
+  <div class="rh"><span>Snyk IaC Report (sample)</span><span>Acme Corp (sample data)</span></div>
+  <h2 class="sec" style="margin-bottom:8mm">Table of Contents</h2>
+     <div class="toc"><div class="toc__r"><span class="n">01</span><span class="t">Report Details</span>
+         <span class="sp"></span><span class="p">2</span></div><div class="toc__r"><span class="n">02</span><span class="t">Table of Contents</span>
+         <span class="sp"></span><span class="p">3</span></div><div class="toc__r"><span class="n">03</span><span class="t">Executive Summary</span>
+         <span class="sp"></span><span class="p">4</span></div><div class="toc__r"><span class="n">04</span><span class="t">Findings Index</span>
+         <span class="sp"></span><span class="p">5</span></div><div class="toc__r"><span class="n">05</span><span class="t">Findings Register</span>
+         <span class="sp"></span><span class="p">6</span></div>
+       <div class="toc__r" style="padding-top:12px"><span class="n">06</span>
+         <span class="t">Vulnerability Details</span><span class="sp"></span>
+         <span class="p">8 pages</span></div>
+       <div class="toc__scroll"><div class="toc__s"><span class="sev-badge sv-critical">C</span>
+        <span class="t"><a href="#detail-vuln-001">S3 bucket is publicly accessible</a></span>
+        <span class="r">VULN-001</span><span class="sp"></span>
+        <span class="p">Detail 1</span></div><div class="toc__s"><span class="sev-badge sv-critical">C</span>
+        <span class="t"><a href="#detail-vuln-002">S3 bucket is publicly accessible</a></span>
+        <span class="r">VULN-002</span><span class="sp"></span>
+        <span class="p">Detail 2</span></div><div class="toc__s"><span class="sev-badge sv-high">H</span>
+        <span class="t"><a href="#detail-vuln-003">IAM policy allows wildcard actions</a></span>
+        <span class="r">VULN-003</span><span class="sp"></span>
+        <span class="p">Detail 3</span></div><div class="toc__s"><span class="sev-badge sv-high">H</span>
+        <span class="t"><a href="#detail-vuln-004">IAM policy allows wildcard actions</a></span>
+        <span class="r">VULN-004</span><span class="sp"></span>
+        <span class="p">Detail 4</span></div><div class="toc__s"><span class="sev-badge sv-high">H</span>
+        <span class="t"><a href="#detail-vuln-005">RDS instance storage is not encrypted</a></span>
+        <span class="r">VULN-005</span><span class="sp"></span>
+        <span class="p">Detail 5</span></div><div class="toc__s"><span class="sev-badge sv-medium">M</span>
+        <span class="t"><a href="#detail-vuln-006">CloudTrail logs are not encrypted with a customer-managed key</a></span>
+        <span class="r">VULN-006</span><span class="sp"></span>
+        <span class="p">Detail 6</span></div><div class="toc__s"><span class="sev-badge sv-low">L</span>
+        <span class="t"><a href="#detail-vuln-007">S3 bucket versioning disabled</a></span>
+        <span class="r">VULN-007</span><span class="sp"></span>
+        <span class="p">Detail 7</span></div><div class="toc__s"><span class="sev-badge sv-low">L</span>
+        <span class="t"><a href="#detail-vuln-008">S3 bucket versioning disabled</a></span>
+        <span class="r">VULN-008</span><span class="sp"></span>
+        <span class="p">Detail 8</span></div></div>
+       <div class="toc__r" style="padding-top:12px"><span class="n">07</span>
+         <span class="t">Appendix — methodology, glossary and data coverage</span>
+         <span class="sp"></span><span class="p">end</span></div>
+     </div>
+     <div class="note note--purple avoid-break" style="margin-top:10mm">
+       <div class="note__t">How to read this report</div>
+       <p>Section 04 gives the distribution of issues across scanners, severity, status and
+         project. Section 05 is the register of every issue this report covers; each row carries
+         the reference used throughout. Section 06 devotes a page to each of the highest-risk
+         issues. Section 07 records exactly which fields this data source could and could not
+         carry — read it before concluding that a blank means "clean".</p>
+     </div>
+  <div class="rf"><span>Confidential — Acme Corp (sample data)</span><span>Page 3</span></div>
+</section>
+<section class="page " data-page="executive-summary">
+  <div class="rh"><span>Snyk IaC Report (sample)</span><span>Acme Corp (sample data)</span></div>
+  <h2 class="sec">Executive Summary</h2>
+     <p class="lede">Issues as reported by the data source named on page 2. Severity is Snyk's
+       effective severity, which already reflects any organisation policy override; it is never
+       re-derived from CVSS here.</p>
+     <div class="bigrow">
+       <div class="big"><div class="l">Issues reported</div><div class="n">8</div></div>
+       <div class="big"><div class="l">Unique vulns</div>
+         <div class="n" style="color:#6F00DD">5</div></div>
+       <div class="tiles"><div class="tile tint-critical"><div class="t"><span class="sev-badge sev-badge--md sv-critical">C</span>Critical</div>
+       <div class="n">2</div></div><div class="tile tint-high"><div class="t"><span class="sev-badge sev-badge--md sv-high">H</span>High</div>
+       <div class="n">3</div></div><div class="tile tint-medium"><div class="t"><span class="sev-badge sev-badge--md sv-medium">M</span>Medium</div>
+       <div class="n">1</div></div><div class="tile tint-low"><div class="t"><span class="sev-badge sev-badge--md sv-low">L</span>Low</div>
+       <div class="n">2</div></div></div>
+     </div>
+     <div class="note note--danger avoid-break" style="margin-bottom:7mm">
+        <div class="note__t">Highest-risk issues</div>
+        <p style="margin:0 0 12px;font-size:11.5px;color:#6B6B72">Ranked by this tool's risk
+          score — severity first, then whichever of exploit maturity, KEV listing, reachability,
+          fix availability and CVSS this data source carried.</p>
+        <ol style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px;
+          font-size:12.5px;line-height:1.55">
+          <li><strong>S3 bucket is publicly accessible</strong> — <span class="mono">acme/infra-terraform:modules/network · main.tf:33</span> <span class="muted">(Critical, Snyk IaC)</span></li><li><strong>S3 bucket is publicly accessible</strong> — <span class="mono">acme/infra-terraform:modules/data · main.tf:107</span> <span class="muted">(Critical, Snyk IaC)</span></li><li><strong>IAM policy allows wildcard actions</strong> — <span class="mono">acme/infra-terraform:modules/data · main.tf:79</span> <span class="muted">(High, Snyk IaC)</span></li><li><strong>IAM policy allows wildcard actions</strong> — <span class="mono">acme/infra-terraform:modules/network · main.tf:107</span> <span class="muted">(High, Snyk IaC)</span></li>
+        </ol></div>
+     <div class="split"><div class="pad avoid-break"><div class="lbl">Status</div>
+    <div style="display:flex;flex-direction:column;gap:9px;font-size:12.5px"><div style="display:flex;justify-content:space-between"><span>Open</span><span style="font-weight:600">6</span></div><div style="display:flex;justify-content:space-between"><span>Fixed</span><span style="font-weight:600">2</span></div><div style="display:flex;justify-content:space-between"><span>Ignored</span><span style="font-weight:600">0</span></div><div style="display:flex;justify-content:space-between;border-top:1px solid #EDEDEF;padding-top:9px"><span>In CISA KEV</span><span style="font-weight:600"><span style="color:#AB1A1A">0</span></span></div></div><p style="margin:10px 0 0;font-size:11px;color:#6B6B72">Totals include resolved and
+         ignored issues. Re-run with <span class="mono">--status open</span> to exclude them.</p></div><div class="pad avoid-break"><div class="lbl">Exploitability signals</div>
+      <p style="margin:0;font-size:12px;line-height:1.6;color:#2F2F36">This data source carried
+        no exploit-maturity, reachability or EPSS column, so no exploitability signal can be shown.
+        That is a gap in the export, <strong>not</strong> a finding that nothing is exploitable.
+        Section 07 lists every field in this position.</p></div></div>
+     <div class="note note--good avoid-break">
+    <div class="note__t" style="color:#00734A">Where the fixes are</div>
+    <ol style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.7;color:#2F2F36">
+      <li><span class="mono">acme/infra-terraform:modules/data</span> carries the most critical issues
+       (<strong>1</strong> of 5 in that project).</li></ol>
+    <p style="margin:10px 0 0;font-size:11px;color:#6B6B72">Derived arithmetically from the
+      figures above. This is not a remediation plan and does not account for your release process
+      or asset criticality.</p></div>
+  <div class="rf"><span>Confidential — Acme Corp (sample data)</span><span>Page 4</span></div>
+</section>
+<section class="page " data-page="statistics">
+  <div class="rh"><span>Snyk IaC Report (sample)</span><span>Acme Corp (sample data)</span></div>
+  <h2 class="sec">Findings Index</h2>
+     <p class="lede">Distribution of the 8 reported issues across
+            scanners, severity, status and project.</p>
+     <div class="split"><div class="pad avoid-break"><div class="lbl">By scanner</div>
+    <div class="chartrow"><svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="Total"><circle cx="52" cy="52" r="42" fill="none" stroke="#F1F1F3" stroke-width="15"></circle><g transform="rotate(-90 52 52)" stroke-width="15" fill="none"><circle cx="52" cy="52" r="42" stroke="#3E1E93" stroke-dasharray="263.89 263.89" stroke-dashoffset="0.00"></circle></g><text x="52" y="49" text-anchor="middle" font-size="9" fill="#6B6B72">Total</text><text x="52" y="63" text-anchor="middle" font-size="15" font-weight="700" fill="#14121A">8</text></svg><div class="legend"><div class="row"><span class="sw" style="background:#3E1E93"></span><span class="l">IaC</span><span class="v">8 &middot; 100.0%</span></div></div></div></div><div class="pad avoid-break"><div class="lbl">By severity</div>
+    <div class="chartrow"><svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="Total"><circle cx="52" cy="52" r="42" fill="none" stroke="#F1F1F3" stroke-width="15"></circle><g transform="rotate(-90 52 52)" stroke-width="15" fill="none"><circle cx="52" cy="52" r="42" stroke="#AB1A1A" stroke-dasharray="65.97 263.89" stroke-dashoffset="0.00"></circle><circle cx="52" cy="52" r="42" stroke="#CE501B" stroke-dasharray="98.96 263.89" stroke-dashoffset="-65.97"></circle><circle cx="52" cy="52" r="42" stroke="#D68000" stroke-dasharray="32.99 263.89" stroke-dashoffset="-164.93"></circle><circle cx="52" cy="52" r="42" stroke="#88879E" stroke-dasharray="65.97 263.89" stroke-dashoffset="-197.92"></circle></g><text x="52" y="49" text-anchor="middle" font-size="9" fill="#6B6B72">Total</text><text x="52" y="63" text-anchor="middle" font-size="15" font-weight="700" fill="#14121A">8</text></svg><div class="legend"><div class="row"><span class="sw" style="background:#AB1A1A"></span><span class="l">Critical</span><span class="v">2 &middot; 25.0%</span></div><div class="row"><span class="sw" style="background:#CE501B"></span><span class="l">High</span><span class="v">3 &middot; 37.5%</span></div><div class="row"><span class="sw" style="background:#D68000"></span><span class="l">Medium</span><span class="v">1 &middot; 12.5%</span></div><div class="row"><span class="sw" style="background:#88879E"></span><span class="l">Low</span><span class="v">2 &middot; 25.0%</span></div></div></div></div></div>
+     <div class="split">
+       <div class="pad avoid-break"><div class="lbl">By status</div>
+         <div class="bars"><div><div class="bar__top"><span>Open</span><span class="v">6 · 75.0%</span></div>
+        <div class="bar__track"><div class="bar__fill" style="width:100.0%;
+        background:#3E1E93"></div></div></div><div><div class="bar__top"><span>Fixed</span><span class="v">2 · 25.0%</span></div>
+        <div class="bar__track"><div class="bar__fill" style="width:33.3%;
+        background:#6F00DD"></div></div></div></div></div>
+       <div class="pad avoid-break"><div class="lbl">Top projects</div>
+         <div class="bars"><div><div class="bar__top"><span>acme/infra-terraform:modules/data</span><span class="v">5 · 62.5%</span></div>
+        <div class="bar__track"><div class="bar__fill" style="width:100.0%;
+        background:#3E1E93"></div></div></div><div><div class="bar__top"><span>acme/infra-terraform:modules/network</span><span class="v">3 · 37.5%</span></div>
+        <div class="bar__track"><div class="bar__fill" style="width:60.0%;
+        background:#6F00DD"></div></div></div></div></div>
+     </div>
+     <div class="card avoid-break "><div class="card__h">Most frequent vulnerabilities (top 5)</div><table><tbody><tr><td class="num" style="width:30px;color:#9A9AA0">1</td>
+         <td>S3 bucket is publicly accessible</td>
+         <td class="mono muted" style="width:88px"></td>
+         <td style="width:230px"><div style="display:flex;align-items:center;gap:8px">
+           <div style="flex:1;height:8px;border-radius:3px;background:#F1F1F3;overflow:hidden">
+             <div style="height:8px;width:100.0%;
+               background:#AB1A1A"></div></div>
+           <span style="width:34px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600">
+             2</span></div></td></tr><tr><td class="num" style="width:30px;color:#9A9AA0">2</td>
+         <td>IAM policy allows wildcard actions</td>
+         <td class="mono muted" style="width:88px"></td>
+         <td style="width:230px"><div style="display:flex;align-items:center;gap:8px">
+           <div style="flex:1;height:8px;border-radius:3px;background:#F1F1F3;overflow:hidden">
+             <div style="height:8px;width:100.0%;
+               background:#CE501B"></div></div>
+           <span style="width:34px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600">
+             2</span></div></td></tr><tr><td class="num" style="width:30px;color:#9A9AA0">3</td>
+         <td>S3 bucket versioning disabled</td>
+         <td class="mono muted" style="width:88px"></td>
+         <td style="width:230px"><div style="display:flex;align-items:center;gap:8px">
+           <div style="flex:1;height:8px;border-radius:3px;background:#F1F1F3;overflow:hidden">
+             <div style="height:8px;width:100.0%;
+               background:#88879E"></div></div>
+           <span style="width:34px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600">
+             2</span></div></td></tr><tr><td class="num" style="width:30px;color:#9A9AA0">4</td>
+         <td>RDS instance storage is not encrypted</td>
+         <td class="mono muted" style="width:88px"></td>
+         <td style="width:230px"><div style="display:flex;align-items:center;gap:8px">
+           <div style="flex:1;height:8px;border-radius:3px;background:#F1F1F3;overflow:hidden">
+             <div style="height:8px;width:50.0%;
+               background:#CE501B"></div></div>
+           <span style="width:34px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600">
+             1</span></div></td></tr><tr><td class="num" style="width:30px;color:#9A9AA0">5</td>
+         <td>CloudTrail logs are not encrypted with a customer-managed key</td>
+         <td class="mono muted" style="width:88px"></td>
+         <td style="width:230px"><div style="display:flex;align-items:center;gap:8px">
+           <div style="flex:1;height:8px;border-radius:3px;background:#F1F1F3;overflow:hidden">
+             <div style="height:8px;width:50.0%;
+               background:#D68000"></div></div>
+           <span style="width:34px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600">
+             1</span></div></td></tr></tbody></table></div>
+  <div class="rf"><span>Confidential — Acme Corp (sample data)</span><span>Page 5</span></div>
+</section>
+<section class="page page--flow" data-page="register">
+  <div class="rh"><span>Snyk IaC Report (sample)</span><span>Acme Corp (sample data)</span></div>
+  <h2 class="sec">Findings Register</h2>
+     <p class="lede">Every issue this report covers, ordered worst-first by risk score.
+            The first 8
+            references link to a detail page in
+            section 06.</p>
+     <div class="ctl no-print">
+       <div class="ctl__r">
+         <input type="search" id="reg-q"
+           placeholder="Search issue, CVE, CWE, target, project or package"
+           aria-label="Search the findings register">
+         <select id="reg-product" class="sel" aria-label="Filter by product"><option value="">All products</option><option value="iac">Snyk IaC (8)</option></select>
+       </div>
+       <div class="ctl__g"><button type="button" class="btn" data-f="sev" data-v="critical" aria-pressed="true">
+         <span class="sev-badge sv-critical">C</span><span>Critical</span>
+         <span class="c">2</span></button><button type="button" class="btn" data-f="sev" data-v="high" aria-pressed="true">
+         <span class="sev-badge sv-high">H</span><span>High</span>
+         <span class="c">3</span></button><button type="button" class="btn" data-f="sev" data-v="medium" aria-pressed="true">
+         <span class="sev-badge sv-medium">M</span><span>Medium</span>
+         <span class="c">1</span></button><button type="button" class="btn" data-f="sev" data-v="low" aria-pressed="true">
+         <span class="sev-badge sv-low">L</span><span>Low</span>
+         <span class="c">2</span></button><span class="ctl__sep"></span><button type="button" class="btn" data-f="status" data-v="open" aria-pressed="true">
+         <span>Open</span>
+         <span class="c">6</span></button><button type="button" class="btn" data-f="status" data-v="resolved" aria-pressed="true">
+         <span>Fixed</span>
+         <span class="c">2</span></button>
+         <button type="button" class="btn" id="reg-reset">Reset filters</button></div>
+     </div>
+     <div class="reg-scroll"><table class="reg" id="reg"><thead><tr><th data-key="ref" style="width:60px">Ref<span class="arrow"></span></th><th data-key="sev" style="width:68px">Severity<span class="arrow"></span></th><th data-key="title" style="width:auto">Issue<span class="arrow"></span></th><th data-key="cwe" style="width:64px">CWE<span class="arrow"></span></th><th data-key="cvss" style="width:44px;text-align:right">CVSS<span class="arrow"></span></th><th data-key="target" style="width:146px">Target<span class="arrow"></span></th><th data-key="product" style="width:62px">Product<span class="arrow"></span></th><th data-key="status" style="width:52px">Status<span class="arrow"></span></th></tr></thead>
+       <tbody><tr class="idx-row" data-sev="critical" data-status="resolved" data-product="iac" data-target="acme/infra-terraform" data-hay="s3 bucket is publicly accessible snyk-cc-tf-53 acme/infra-terraform:modules/network acme/infra-terraform iac resolved main.tf:33 vuln-001" data-s-ref="0" data-s-sev="0" data-s-title="s3 bucket is publicly accessible" data-s-cwe="" data-s-cvss="-1" data-s-target="acme/infra-terraform" data-s-product="iac" data-s-status="resolved"><td><span class="ref">VULN-001</span></td><td><span style="display:inline-flex;align-items:center;gap:5px"><span class="sev-badge sv-critical">C</span>Critical</span></td><td><div class="ttl"><a href="#detail-vuln-001">S3 bucket is publicly accessible</a></div></td><td></td><td class="num"></td><td><span class="proj">acme/infra-terraform</span></td><td><span class="muted">IaC</span></td><td><span class="tag">Fixed</span></td></tr><tr class="idx-row" data-sev="critical" data-status="resolved" data-product="iac" data-target="acme/infra-terraform" data-hay="s3 bucket is publicly accessible snyk-cc-tf-53 acme/infra-terraform:modules/data acme/infra-terraform iac resolved main.tf:107 vuln-002" data-s-ref="1" data-s-sev="0" data-s-title="s3 bucket is publicly accessible" data-s-cwe="" data-s-cvss="-1" data-s-target="acme/infra-terraform" data-s-product="iac" data-s-status="resolved"><td><span class="ref">VULN-002</span></td><td><span style="display:inline-flex;align-items:center;gap:5px"><span class="sev-badge sv-critical">C</span>Critical</span></td><td><div class="ttl"><a href="#detail-vuln-002">S3 bucket is publicly accessible</a></div></td><td></td><td class="num"></td><td><span class="proj">acme/infra-terraform</span></td><td><span class="muted">IaC</span></td><td><span class="tag">Fixed</span></td></tr><tr class="idx-row" data-sev="high" data-status="open" data-product="iac" data-target="acme/infra-terraform" data-hay="iam policy allows wildcard actions snyk-cc-tf-11 acme/infra-terraform:modules/data acme/infra-terraform iac open main.tf:79 vuln-003" data-s-ref="2" data-s-sev="-1" data-s-title="iam policy allows wildcard actions" data-s-cwe="" data-s-cvss="-1" data-s-target="acme/infra-terraform" data-s-product="iac" data-s-status="open"><td><span class="ref">VULN-003</span></td><td><span style="display:inline-flex;align-items:center;gap:5px"><span class="sev-badge sv-high">H</span>High</span></td><td><div class="ttl"><a href="#detail-vuln-003">IAM policy allows wildcard actions</a></div></td><td></td><td class="num"></td><td><span class="proj">acme/infra-terraform</span></td><td><span class="muted">IaC</span></td><td><span class="tag">Open</span></td></tr><tr class="idx-row" data-sev="high" data-status="open" data-product="iac" data-target="acme/infra-terraform" data-hay="iam policy allows wildcard actions snyk-cc-tf-11 acme/infra-terraform:modules/network acme/infra-terraform iac open main.tf:107 vuln-004" data-s-ref="3" data-s-sev="-1" data-s-title="iam policy allows wildcard actions" data-s-cwe="" data-s-cvss="-1" data-s-target="acme/infra-terraform" data-s-product="iac" data-s-status="open"><td><span class="ref">VULN-004</span></td><td><span style="display:inline-flex;align-items:center;gap:5px"><span class="sev-badge sv-high">H</span>High</span></td><td><div class="ttl"><a href="#detail-vuln-004">IAM policy allows wildcard actions</a></div></td><td></td><td class="num"></td><td><span class="proj">acme/infra-terraform</span></td><td><span class="muted">IaC</span></td><td><span class="tag">Open</span></td></tr><tr class="idx-row" data-sev="high" data-status="open" data-product="iac" data-target="acme/infra-terraform" data-hay="rds instance storage is not encrypted snyk-cc-tf-45 acme/infra-terraform:modules/data acme/infra-terraform iac open main.tf:98 vuln-005" data-s-ref="4" data-s-sev="-1" data-s-title="rds instance storage is not encrypted" data-s-cwe="" data-s-cvss="-1" data-s-target="acme/infra-terraform" data-s-product="iac" data-s-status="open"><td><span class="ref">VULN-005</span></td><td><span style="display:inline-flex;align-items:center;gap:5px"><span class="sev-badge sv-high">H</span>High</span></td><td><div class="ttl"><a href="#detail-vuln-005">RDS instance storage is not encrypted</a></div></td><td></td><td class="num"></td><td><span class="proj">acme/infra-terraform</span></td><td><span class="muted">IaC</span></td><td><span class="tag">Open</span></td></tr><tr class="idx-row" data-sev="medium" data-status="open" data-product="iac" data-target="acme/infra-terraform" data-hay="cloudtrail logs are not encrypted with a customer-managed key snyk-cc-tf-124 acme/infra-terraform:modules/data acme/infra-terraform iac open main.tf:36 vuln-006" data-s-ref="5" data-s-sev="-2" data-s-title="cloudtrail logs are not encrypted with a customer-managed key" data-s-cwe="" data-s-cvss="-1" data-s-target="acme/infra-terraform" data-s-product="iac" data-s-status="open"><td><span class="ref">VULN-006</span></td><td><span style="display:inline-flex;align-items:center;gap:5px"><span class="sev-badge sv-medium">M</span>Medium</span></td><td><div class="ttl"><a href="#detail-vuln-006">CloudTrail logs are not encrypted with a customer-managed key</a></div></td><td></td><td class="num"></td><td><span class="proj">acme/infra-terraform</span></td><td><span class="muted">IaC</span></td><td><span class="tag">Open</span></td></tr><tr class="idx-row" data-sev="low" data-status="open" data-product="iac" data-target="acme/infra-terraform" data-hay="s3 bucket versioning disabled snyk-cc-tf-1 acme/infra-terraform:modules/data acme/infra-terraform iac open main.tf:57 vuln-007" data-s-ref="6" data-s-sev="-3" data-s-title="s3 bucket versioning disabled" data-s-cwe="" data-s-cvss="-1" data-s-target="acme/infra-terraform" data-s-product="iac" data-s-status="open"><td><span class="ref">VULN-007</span></td><td><span style="display:inline-flex;align-items:center;gap:5px"><span class="sev-badge sv-low">L</span>Low</span></td><td><div class="ttl"><a href="#detail-vuln-007">S3 bucket versioning disabled</a></div></td><td></td><td class="num"></td><td><span class="proj">acme/infra-terraform</span></td><td><span class="muted">IaC</span></td><td><span class="tag">Open</span></td></tr><tr class="idx-row" data-sev="low" data-status="open" data-product="iac" data-target="acme/infra-terraform" data-hay="s3 bucket versioning disabled snyk-cc-tf-1 acme/infra-terraform:modules/network acme/infra-terraform iac open main.tf:94 vuln-008" data-s-ref="7" data-s-sev="-3" data-s-title="s3 bucket versioning disabled" data-s-cwe="" data-s-cvss="-1" data-s-target="acme/infra-terraform" data-s-product="iac" data-s-status="open"><td><span class="ref">VULN-008</span></td><td><span style="display:inline-flex;align-items:center;gap:5px"><span class="sev-badge sv-low">L</span>Low</span></td><td><div class="ttl"><a href="#detail-vuln-008">S3 bucket versioning disabled</a></div></td><td></td><td class="num"></td><td><span class="proj">acme/infra-terraform</span></td><td><span class="muted">IaC</span></td><td><span class="tag">Open</span></td></tr></tbody></table></div>
+     <p class="no-print" id="reg-count" style="font-size:11.5px;color:#6B6B72;margin:12px 0 0"></p>
+     <div class="note avoid-break" style="margin-top:6mm;background:#FAFAFB;
+        font-size:11.5px;line-height:1.6;color:#4A4A52">
+        Every one of the <strong>8</strong> reported issues is listed above.
+        Snyk's own PDF export truncates this table at 50 rows; this one is uncapped.</div>
+  <div class="rf"><span>Confidential — Acme Corp (sample data)</span><span>Findings register</span></div>
+</section>
+<section class="page page--flow" data-page="finding-details">
+  <div class="rh"><span>Snyk IaC Report (sample)</span><span>Acme Corp (sample data)</span></div>
+  <h2 class="sec">Vulnerability Details</h2>
+         <p class="lede">One entry per finding, worst-first. Entries are kept whole: a finding
+           is never split across a page break, so short ones share a page.</p>
+         <article class="fd" data-page="finding-detail" id="detail-vuln-001">
+  <div class="fd-ref">Vulnerability detail · VULN-001</div>
+  <div class="fd-hd">
+    <div class="fd-hd__t tint-critical">
+      <h3>S3 bucket is publicly accessible</h3>
+      <div class="fd-crumbs"><span>Snyk IaC</span><span class="sep">|</span><span>VULN-001</span></div>
+    </div>
+    <div class="fd-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div><div class="k">Risk score</div><div class="v" style="color:#AB1A1A">100</div></div><div><div class="k">Status</div><div class="v v--sm">Fixed</div></div><div><div class="k">Severity</div><div class="v"><span class="fd-sev"><span class="sev-badge sev-badge--md sv-critical">C</span><span>Critical</span></span></div></div></div>
+  </div>
+  <div class="fd-attrs">
+    <div class="lbl">Issue attributes</div>
+    <div class="kv kv--narrow"><div class="k">Project</div><div><span class="mono">acme/infra-terraform:modules/network</span></div><div class="k">Target</div><div><span class="mono">acme/infra-terraform</span></div><div class="k">Organisation</div><div>acme-platform</div><div class="k">Group</div><div>Acme Corp (Demo)</div><div class="k">Snyk problem id</div><div><span class="mono">SNYK-CC-TF-53</span></div><div class="k">Introduced</div><div>27 Nov 2025</div><div class="k">Last updated</div><div>28 Jan 2026</div></div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:#6B6B72">Snyk priority score 651</p>
+  </div>
+  
+  <div class="fd-rem" style="margin-bottom:2.5mm">
+    <div class="lbl">Remediation and Fix Analysis</div>
+    <div class="note note--good" style="padding:10px 12px">
+      <ol><li>Change the resource configuration in the file shown below, then re-run the scan to confirm it clears.</li><li>Triage or ignore this finding in Snyk: <a href="https://app.snyk.io/org/acme-platform/project/c6a429db-1fd1-41ad-aa0a-2fbb7fe92173#issue-SNYK-CC-TF-53-0-63">open the issue</a>.</li></ol></div></div>
+  
+  <div class="card avoid-break"><div class="card__h">Code location</div>
+    <div class="card__b"><div class="kv kv--tight"><div class="k">File</div><div><span class="mono">modules/network/main.tf</span></div><div class="k">Line</div><div>33–121</div><div class="k">Commit</div><div><span class="mono">3b7a0d7bc0906c058b995107fdc24a193d19e120</span></div></div></div></div>
+</article>
+<article class="fd" data-page="finding-detail" id="detail-vuln-002">
+  <div class="fd-ref">Vulnerability detail · VULN-002</div>
+  <div class="fd-hd">
+    <div class="fd-hd__t tint-critical">
+      <h3>S3 bucket is publicly accessible</h3>
+      <div class="fd-crumbs"><span>Snyk IaC</span><span class="sep">|</span><span>VULN-002</span></div>
+    </div>
+    <div class="fd-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div><div class="k">Risk score</div><div class="v" style="color:#AB1A1A">100</div></div><div><div class="k">Status</div><div class="v v--sm">Fixed</div></div><div><div class="k">Severity</div><div class="v"><span class="fd-sev"><span class="sev-badge sev-badge--md sv-critical">C</span><span>Critical</span></span></div></div></div>
+  </div>
+  <div class="fd-attrs">
+    <div class="lbl">Issue attributes</div>
+    <div class="kv kv--narrow"><div class="k">Project</div><div><span class="mono">acme/infra-terraform:modules/data</span></div><div class="k">Target</div><div><span class="mono">acme/infra-terraform</span></div><div class="k">Organisation</div><div>acme-platform</div><div class="k">Group</div><div>Acme Corp (Demo)</div><div class="k">Snyk problem id</div><div><span class="mono">SNYK-CC-TF-53</span></div><div class="k">Introduced</div><div>10 Mar 2026</div><div class="k">Last updated</div><div>11 May 2026</div></div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:#6B6B72">Snyk priority score 326</p>
+  </div>
+  
+  <div class="fd-rem" style="margin-bottom:2.5mm">
+    <div class="lbl">Remediation and Fix Analysis</div>
+    <div class="note note--good" style="padding:10px 12px">
+      <ol><li>Change the resource configuration in the file shown below, then re-run the scan to confirm it clears.</li><li>Triage or ignore this finding in Snyk: <a href="https://app.snyk.io/org/acme-platform/project/e65cefd0-6c33-4c90-a6ac-cda9f60038f2#issue-SNYK-CC-TF-53-0-70">open the issue</a>.</li></ol></div></div>
+  
+  <div class="card avoid-break"><div class="card__h">Code location</div>
+    <div class="card__b"><div class="kv kv--tight"><div class="k">File</div><div><span class="mono">modules/data/main.tf</span></div><div class="k">Line</div><div>107–124</div><div class="k">Commit</div><div><span class="mono">2154a79eb23d32a4f6c70a97d12306f1d8250715</span></div></div></div></div>
+</article>
+<article class="fd" data-page="finding-detail" id="detail-vuln-003">
+  <div class="fd-ref">Vulnerability detail · VULN-003</div>
+  <div class="fd-hd">
+    <div class="fd-hd__t tint-high">
+      <h3>IAM policy allows wildcard actions</h3>
+      <div class="fd-crumbs"><span>Snyk IaC</span><span class="sep">|</span><span>VULN-003</span></div>
+    </div>
+    <div class="fd-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div><div class="k">Risk score</div><div class="v" style="color:#CE501B">75</div></div><div><div class="k">Status</div><div class="v v--sm">Open</div></div><div><div class="k">Severity</div><div class="v"><span class="fd-sev"><span class="sev-badge sev-badge--md sv-high">H</span><span>High</span></span></div></div></div>
+  </div>
+  <div class="fd-attrs">
+    <div class="lbl">Issue attributes</div>
+    <div class="kv kv--narrow"><div class="k">Project</div><div><span class="mono">acme/infra-terraform:modules/data</span></div><div class="k">Target</div><div><span class="mono">acme/infra-terraform</span></div><div class="k">Organisation</div><div>acme-platform</div><div class="k">Group</div><div>Acme Corp (Demo)</div><div class="k">Snyk problem id</div><div><span class="mono">SNYK-CC-TF-11</span></div><div class="k">Introduced</div><div>16 Jan 2026</div><div class="k">Last updated</div><div>14 Nov 2026</div></div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:#6B6B72">Snyk priority score 793</p>
+  </div>
+  
+  <div class="fd-rem" style="margin-bottom:2.5mm">
+    <div class="lbl">Remediation and Fix Analysis</div>
+    <div class="note note--good" style="padding:10px 12px">
+      <ol><li>Change the resource configuration in the file shown below, then re-run the scan to confirm it clears.</li><li>Triage or ignore this finding in Snyk: <a href="https://app.snyk.io/org/acme-platform/project/e65cefd0-6c33-4c90-a6ac-cda9f60038f2#issue-SNYK-CC-TF-11-0-73">open the issue</a>.</li></ol></div></div>
+  
+  <div class="card avoid-break"><div class="card__h">Code location</div>
+    <div class="card__b"><div class="kv kv--tight"><div class="k">File</div><div><span class="mono">modules/data/main.tf</span></div><div class="k">Line</div><div>79–126</div><div class="k">Commit</div><div><span class="mono">9a139c563321a11026a45504cfc7577ff20d8d9e</span></div></div></div></div>
+</article>
+<article class="fd" data-page="finding-detail" id="detail-vuln-004">
+  <div class="fd-ref">Vulnerability detail · VULN-004</div>
+  <div class="fd-hd">
+    <div class="fd-hd__t tint-high">
+      <h3>IAM policy allows wildcard actions</h3>
+      <div class="fd-crumbs"><span>Snyk IaC</span><span class="sep">|</span><span>VULN-004</span></div>
+    </div>
+    <div class="fd-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div><div class="k">Risk score</div><div class="v" style="color:#CE501B">75</div></div><div><div class="k">Status</div><div class="v v--sm">Open</div></div><div><div class="k">Severity</div><div class="v"><span class="fd-sev"><span class="sev-badge sev-badge--md sv-high">H</span><span>High</span></span></div></div></div>
+  </div>
+  <div class="fd-attrs">
+    <div class="lbl">Issue attributes</div>
+    <div class="kv kv--narrow"><div class="k">Project</div><div><span class="mono">acme/infra-terraform:modules/network</span></div><div class="k">Target</div><div><span class="mono">acme/infra-terraform</span></div><div class="k">Organisation</div><div>acme-platform</div><div class="k">Group</div><div>Acme Corp (Demo)</div><div class="k">Snyk problem id</div><div><span class="mono">SNYK-CC-TF-11</span></div><div class="k">Introduced</div><div>27 Nov 2025</div><div class="k">Last updated</div><div>19 Nov 2026</div></div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:#6B6B72">Snyk priority score 785</p>
+  </div>
+  
+  <div class="fd-rem" style="margin-bottom:2.5mm">
+    <div class="lbl">Remediation and Fix Analysis</div>
+    <div class="note note--good" style="padding:10px 12px">
+      <ol><li>Change the resource configuration in the file shown below, then re-run the scan to confirm it clears.</li><li>Triage or ignore this finding in Snyk: <a href="https://app.snyk.io/org/acme-platform/project/c6a429db-1fd1-41ad-aa0a-2fbb7fe92173#issue-SNYK-CC-TF-11-0-67">open the issue</a>.</li></ol></div></div>
+  
+  <div class="card avoid-break"><div class="card__h">Code location</div>
+    <div class="card__b"><div class="kv kv--tight"><div class="k">File</div><div><span class="mono">modules/network/main.tf</span></div><div class="k">Line</div><div>107–133</div><div class="k">Commit</div><div><span class="mono">9c9bc88764043133de89f901d97873c0da11023d</span></div></div></div></div>
+</article>
+<article class="fd" data-page="finding-detail" id="detail-vuln-005">
+  <div class="fd-ref">Vulnerability detail · VULN-005</div>
+  <div class="fd-hd">
+    <div class="fd-hd__t tint-high">
+      <h3>RDS instance storage is not encrypted</h3>
+      <div class="fd-crumbs"><span>Snyk IaC</span><span class="sep">|</span><span>VULN-005</span></div>
+    </div>
+    <div class="fd-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div><div class="k">Risk score</div><div class="v" style="color:#CE501B">75</div></div><div><div class="k">Status</div><div class="v v--sm">Open</div></div><div><div class="k">Severity</div><div class="v"><span class="fd-sev"><span class="sev-badge sev-badge--md sv-high">H</span><span>High</span></span></div></div></div>
+  </div>
+  <div class="fd-attrs">
+    <div class="lbl">Issue attributes</div>
+    <div class="kv kv--narrow"><div class="k">Project</div><div><span class="mono">acme/infra-terraform:modules/data</span></div><div class="k">Target</div><div><span class="mono">acme/infra-terraform</span></div><div class="k">Organisation</div><div>acme-platform</div><div class="k">Group</div><div>Acme Corp (Demo)</div><div class="k">Snyk problem id</div><div><span class="mono">SNYK-CC-TF-45</span></div><div class="k">Introduced</div><div>25 Mar 2026</div><div class="k">Last updated</div><div>19 Nov 2026</div></div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:#6B6B72">Snyk priority score 682</p>
+  </div>
+  
+  <div class="fd-rem" style="margin-bottom:2.5mm">
+    <div class="lbl">Remediation and Fix Analysis</div>
+    <div class="note note--good" style="padding:10px 12px">
+      <ol><li>Change the resource configuration in the file shown below, then re-run the scan to confirm it clears.</li><li>Triage or ignore this finding in Snyk: <a href="https://app.snyk.io/org/acme-platform/project/e65cefd0-6c33-4c90-a6ac-cda9f60038f2#issue-SNYK-CC-TF-45-0-71">open the issue</a>.</li></ol></div></div>
+  
+  <div class="card avoid-break"><div class="card__h">Code location</div>
+    <div class="card__b"><div class="kv kv--tight"><div class="k">File</div><div><span class="mono">modules/data/main.tf</span></div><div class="k">Line</div><div>98–129</div><div class="k">Commit</div><div><span class="mono">6dd1182b53d3b1a5c47615c779dc2f2fee45d2c8</span></div></div></div></div>
+</article>
+<article class="fd" data-page="finding-detail" id="detail-vuln-006">
+  <div class="fd-ref">Vulnerability detail · VULN-006</div>
+  <div class="fd-hd">
+    <div class="fd-hd__t tint-medium">
+      <h3>CloudTrail logs are not encrypted with a customer-managed key</h3>
+      <div class="fd-crumbs"><span>Snyk IaC</span><span class="sep">|</span><span>VULN-006</span></div>
+    </div>
+    <div class="fd-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div><div class="k">Risk score</div><div class="v" style="color:#D68000">40</div></div><div><div class="k">Status</div><div class="v v--sm">Open</div></div><div><div class="k">Severity</div><div class="v"><span class="fd-sev"><span class="sev-badge sev-badge--md sv-medium">M</span><span>Medium</span></span></div></div></div>
+  </div>
+  <div class="fd-attrs">
+    <div class="lbl">Issue attributes</div>
+    <div class="kv kv--narrow"><div class="k">Project</div><div><span class="mono">acme/infra-terraform:modules/data</span></div><div class="k">Target</div><div><span class="mono">acme/infra-terraform</span></div><div class="k">Organisation</div><div>acme-platform</div><div class="k">Group</div><div>Acme Corp (Demo)</div><div class="k">Snyk problem id</div><div><span class="mono">SNYK-CC-TF-124</span></div><div class="k">Introduced</div><div>26 Apr 2025</div><div class="k">Last updated</div><div>16 Nov 2026</div></div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:#6B6B72">Snyk priority score 722</p>
+  </div>
+  
+  <div class="fd-rem" style="margin-bottom:2.5mm">
+    <div class="lbl">Remediation and Fix Analysis</div>
+    <div class="note note--good" style="padding:10px 12px">
+      <ol><li>Change the resource configuration in the file shown below, then re-run the scan to confirm it clears.</li><li>Triage or ignore this finding in Snyk: <a href="https://app.snyk.io/org/acme-platform/project/e65cefd0-6c33-4c90-a6ac-cda9f60038f2#issue-SNYK-CC-TF-124-0-72">open the issue</a>.</li></ol></div></div>
+  
+  <div class="card avoid-break"><div class="card__h">Code location</div>
+    <div class="card__b"><div class="kv kv--tight"><div class="k">File</div><div><span class="mono">modules/data/main.tf</span></div><div class="k">Line</div><div>36–121</div><div class="k">Commit</div><div><span class="mono">8f220acfe52314b0a27f5bdb1c9bc1a943e9da5b</span></div></div></div></div>
+</article>
+<article class="fd" data-page="finding-detail" id="detail-vuln-007">
+  <div class="fd-ref">Vulnerability detail · VULN-007</div>
+  <div class="fd-hd">
+    <div class="fd-hd__t tint-low">
+      <h3>S3 bucket versioning disabled</h3>
+      <div class="fd-crumbs"><span>Snyk IaC</span><span class="sep">|</span><span>VULN-007</span></div>
+    </div>
+    <div class="fd-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div><div class="k">Risk score</div><div class="v" style="color:#88879E">15</div></div><div><div class="k">Status</div><div class="v v--sm">Open</div></div><div><div class="k">Severity</div><div class="v"><span class="fd-sev"><span class="sev-badge sev-badge--md sv-low">L</span><span>Low</span></span></div></div></div>
+  </div>
+  <div class="fd-attrs">
+    <div class="lbl">Issue attributes</div>
+    <div class="kv kv--narrow"><div class="k">Project</div><div><span class="mono">acme/infra-terraform:modules/data</span></div><div class="k">Target</div><div><span class="mono">acme/infra-terraform</span></div><div class="k">Organisation</div><div>acme-platform</div><div class="k">Group</div><div>Acme Corp (Demo)</div><div class="k">Snyk problem id</div><div><span class="mono">SNYK-CC-TF-1</span></div><div class="k">Introduced</div><div>12 Oct 2026</div><div class="k">Last updated</div><div>19 Nov 2026</div></div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:#6B6B72">Snyk priority score 605</p>
+  </div>
+  
+  <div class="fd-rem" style="margin-bottom:2.5mm">
+    <div class="lbl">Remediation and Fix Analysis</div>
+    <div class="note note--good" style="padding:10px 12px">
+      <ol><li>Change the resource configuration in the file shown below, then re-run the scan to confirm it clears.</li><li>Triage or ignore this finding in Snyk: <a href="https://app.snyk.io/org/acme-platform/project/e65cefd0-6c33-4c90-a6ac-cda9f60038f2#issue-SNYK-CC-TF-1-0-68">open the issue</a>.</li></ol></div></div>
+  
+  <div class="card avoid-break"><div class="card__h">Code location</div>
+    <div class="card__b"><div class="kv kv--tight"><div class="k">File</div><div><span class="mono">modules/data/main.tf</span></div><div class="k">Line</div><div>57–140</div><div class="k">Commit</div><div><span class="mono">ed5a3c5af2fcb9803449455d1449d4294e905f08</span></div></div></div></div>
+</article>
+<article class="fd" data-page="finding-detail" id="detail-vuln-008">
+  <div class="fd-ref">Vulnerability detail · VULN-008</div>
+  <div class="fd-hd">
+    <div class="fd-hd__t tint-low">
+      <h3>S3 bucket versioning disabled</h3>
+      <div class="fd-crumbs"><span>Snyk IaC</span><span class="sep">|</span><span>VULN-008</span></div>
+    </div>
+    <div class="fd-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div><div class="k">Risk score</div><div class="v" style="color:#88879E">15</div></div><div><div class="k">Status</div><div class="v v--sm">Open</div></div><div><div class="k">Severity</div><div class="v"><span class="fd-sev"><span class="sev-badge sev-badge--md sv-low">L</span><span>Low</span></span></div></div></div>
+  </div>
+  <div class="fd-attrs">
+    <div class="lbl">Issue attributes</div>
+    <div class="kv kv--narrow"><div class="k">Project</div><div><span class="mono">acme/infra-terraform:modules/network</span></div><div class="k">Target</div><div><span class="mono">acme/infra-terraform</span></div><div class="k">Organisation</div><div>acme-platform</div><div class="k">Group</div><div>Acme Corp (Demo)</div><div class="k">Snyk problem id</div><div><span class="mono">SNYK-CC-TF-1</span></div><div class="k">Introduced</div><div>03 Sept 2025</div><div class="k">Last updated</div><div>17 Nov 2026</div></div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:#6B6B72">Snyk priority score 510</p>
+  </div>
+  
+  <div class="fd-rem" style="margin-bottom:2.5mm">
+    <div class="lbl">Remediation and Fix Analysis</div>
+    <div class="note note--good" style="padding:10px 12px">
+      <ol><li>Change the resource configuration in the file shown below, then re-run the scan to confirm it clears.</li><li>Triage or ignore this finding in Snyk: <a href="https://app.snyk.io/org/acme-platform/project/c6a429db-1fd1-41ad-aa0a-2fbb7fe92173#issue-SNYK-CC-TF-1-0-61">open the issue</a>.</li></ol></div></div>
+  
+  <div class="card avoid-break"><div class="card__h">Code location</div>
+    <div class="card__b"><div class="kv kv--tight"><div class="k">File</div><div><span class="mono">modules/network/main.tf</span></div><div class="k">Line</div><div>94–126</div><div class="k">Commit</div><div><span class="mono">eaa1685ead4c5fc15c3b356627d3a82cad7886f7</span></div></div></div></div>
+</article>
+  <div class="rf"><span>Confidential — Acme Corp (sample data)</span><span>Vulnerability details</span></div>
+</section>
+<section class="page page--flow" data-page="appendix">
+  <div class="rh"><span>Snyk IaC Report (sample)</span><span>Acme Corp (sample data)</span></div>
+  <h2 class="sec">Appendix</h2>
+
+     <h3 class="sub">A · Methodology</h3>
+     <p style="margin:0 0 8px;font-size:12px;line-height:1.55;color:#2F2F36">This report is
+       generated from a Snyk data export, not from a scan run by this tool. Every figure is a
+       count of what the export contained at the moment it was produced. No manual penetration
+       testing, business-logic review or runtime exploitation was performed.</p>
+     <p style="margin:0 0 8px;font-size:12px;line-height:1.55;color:#2F2F36">Rows are
+       de-duplicated only when the export carries a Snyk-assigned per-finding identifier
+       (<span class="mono">ASSET_FINDING_ID</span> or <span class="mono">ISSUE_URL</span>). Without
+       one, findings are counted as they appear and nothing is collapsed, because dropping a real
+       finding from a security report is worse than listing one twice.</p>
+     <p style="margin:0 0 8px;font-size:12px;line-height:1.55;color:#2F2F36">The register is
+       ordered by the risk score defined in section B, and the detail pages cover the highest-scoring
+       8. Any signal the export did not carry is excluded from that score
+       entirely rather than scored as zero, so ranking degrades to severity-only instead of quietly
+       treating unknown as benign.</p>
+
+     <h3 class="sub">B · Glossary</h3>
+     <table><thead><tr><th style="width:150px">Term</th><th>Definition</th></tr></thead>
+       <tbody><tr><td style="vertical-align:top"><span style="display:inline-flex;align-items:center;gap:6px">
+       <span class="sev-badge sv-critical">C</span>Critical</span></td>
+       <td style="line-height:1.5;color:#2F2F36">CVSS 9.0–10.0. Typically remote, unauthenticated and leading to full compromise of the service or its data.</td></tr><tr><td style="vertical-align:top"><span style="display:inline-flex;align-items:center;gap:6px">
+       <span class="sev-badge sv-high">H</span>High</span></td>
+       <td style="line-height:1.5;color:#2F2F36">CVSS 7.0–8.9. Significant impact on confidentiality, integrity or availability, usually with a precondition.</td></tr><tr><td style="vertical-align:top"><span style="display:inline-flex;align-items:center;gap:6px">
+       <span class="sev-badge sv-medium">M</span>Medium</span></td>
+       <td style="line-height:1.5;color:#2F2F36">CVSS 4.0–6.9. Limited impact, or meaningful exploitation barriers such as authentication or local access.</td></tr><tr><td style="vertical-align:top"><span style="display:inline-flex;align-items:center;gap:6px">
+       <span class="sev-badge sv-low">L</span>Low</span></td>
+       <td style="line-height:1.5;color:#2F2F36">CVSS 0.1–3.9. Minimal direct impact; hardening and defence-in-depth items.</td></tr><tr><td style="vertical-align:top;font-weight:600">Effective severity</td>
+       <td style="line-height:1.5;color:#2F2F36">Snyk&#39;s severity for the issue in your organisation, after any policy override. This report never re-derives severity from CVSS, so the two can legitimately disagree.</td></tr><tr><td style="vertical-align:top;font-weight:600">Risk score</td>
+       <td style="line-height:1.5;color:#2F2F36">Computed by this tool, not by Snyk. Severity dominates; exploit maturity, CISA KEV listing, reachability, direct-dependency status, fixability and CVSS act as tie-breakers, and any of those the data source did not carry contributes nothing at all rather than zero. It is not Snyk&#39;s Priority Score.</td></tr><tr><td style="vertical-align:top;font-weight:600">CISA KEV</td>
+       <td style="line-height:1.5;color:#2F2F36">CISA&#39;s Known Exploited Vulnerabilities catalogue — confirmed exploited in the wild, and for US federal bodies a binding remediation deadline.</td></tr><tr><td style="vertical-align:top;font-weight:600">EPSS</td>
+       <td style="line-height:1.5;color:#2F2F36">Exploit Prediction Scoring System: the modelled probability that a vulnerability will be exploited in the next 30 days.</td></tr><tr><td style="vertical-align:top;font-weight:600">Exploit maturity</td>
+       <td style="line-height:1.5;color:#2F2F36">Whether working exploit code is known. Snyk uses two vocabularies; the CVSS v4 one collapses &quot;no known exploit&quot; and &quot;no data&quot; into a single &quot;not defined&quot;, so a report built from that vocabulary genuinely cannot distinguish them.</td></tr><tr><td style="vertical-align:top;font-weight:600">Reachability</td>
+       <td style="line-height:1.5;color:#2F2F36">Whether a call path exists from your code to the vulnerable function. &quot;No path found&quot; means none was detected by this analysis, which is weaker than proving none exists.</td></tr><tr><td style="vertical-align:top;font-weight:600">Direct / transitive</td>
+       <td style="line-height:1.5;color:#2F2F36">A direct dependency is declared in your manifest; a transitive one is pulled in by another package and usually requires upgrading the parent.</td></tr><tr><td style="vertical-align:top;font-weight:600">Unique vulnerabilities</td>
+       <td style="line-height:1.5;color:#2F2F36">Distinct Snyk problem ids. One vulnerable package affecting eight projects is eight issues but one unique vulnerability.</td></tr></tbody></table>
+
+     <h3 class="sub">C · Data coverage</h3>
+     <div class="note avoid-break" style="background:#FBF8FE;border-left:3px solid #6F00DD">
+        <div class="note__t" style="color:#5B1BAF">
+          4 fields not carried by this data source</div>
+        <p style="margin:0 0 8px">They are omitted from the tables above rather than drawn as blank
+          cells, because a blank cell reads as "Snyk found nothing here" when the truth is that
+          nobody asked.</p>
+        <ul style="margin:0;padding-left:18px;font-size:12px;line-height:1.6;color:#2F2F36">
+          <li><b>asset</b> — Column ASSET_ID / ASSET_NAME / ASSET_TYPE / ASSET_CLASS / ASSET_LINK / ASSET_TAGS is not present in the uploaded CSV. Add it in the Snyk Reports column picker before exporting, or use the Export API, which returns every column by default.</li><li><b>issueSubType</b> — Column ISSUE_SUB_TYPE is not present in the uploaded CSV. Add it in the Snyk Reports column picker before exporting, or use the Export API, which returns every column by default.</li><li><b>jiraIssues</b> — Column JIRA_ISSUES / HAS_JIRA_ISSUE_ASSIGNED / LATEST_JIRA_ISSUE is not present in the uploaded CSV. Add it in the Snyk Reports column picker before exporting, or use the Export API, which returns every column by default.</li><li><b>lastIntroduced</b> — Column LAST_INTRODUCED is not present in the uploaded CSV. Add it in the Snyk Reports column picker before exporting, or use the Export API, which returns every column by default.</li></ul></div>
+
+     <h3 class="sub">D · Provenance</h3>
+     <div class="card avoid-break "><div class="card__h">How this report was produced</div><div class="card__b"><div class="kv"><div class="k">Data source</div><div>Snyk CSV export</div><div class="k">Source</div><div><span class="mono">/Users/abhay/Documents/Snyk_Work/snyk-auto-report/templates/iac.csv</span></div><div class="k">Scope</div><div>Organisation: acme-platform</div><div class="k">Filters applied</div><div>period: all time; severity: all; scanners: all; excluding deleted issues; status: open, resolved</div><div class="k">Rows read</div><div>8</div><div class="k">Rows excluded</div><div>0 deleted, 0 unparseable, 0 duplicate</div><div class="k">Issues reported</div><div>8</div><div class="k">Ranking used</div><div>isCisaKev, epssScore, exploitMaturity, reachability, existsInDirectDependency, fixability, cvss</div><div class="k">Ranking could not use</div><div>nothing — all signals available</div><div class="k">CVSS policy</div><div>Snyk source preferred, v3.1 quoted, v4.0 carried separately</div><div class="k">Generated</div><div>December 4, 2026 at 2:45 PM</div></div></div></div>
+
+     <p style="margin:8mm 0 0;font-size:10.5px;line-height:1.6;color:#6B6B72;
+       border-top:1px solid #E4E3E8;padding-top:12px">
+       Confidential — Acme Corp (sample data). Generated by snyk-auto-report on
+       December 4, 2026 at 2:45 PM from Snyk CSV export.</p>
+  <div class="rf"><span>Confidential — Acme Corp (sample data)</span><span>Appendix</span></div>
+</section>
+</div>
+<script>
+(function () {
+  var table = document.getElementById('reg');
+  if (!table) return;
+  var q = document.getElementById('reg-q');
+  var reset = document.getElementById('reg-reset');
+  var count = document.getElementById('reg-count');
+  var product = document.getElementById('reg-product');
+  var target = document.getElementById('reg-target');
+  var tbody = table.tBodies[0];
+  var rows = Array.prototype.slice.call(tbody.rows);
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.btn[data-f]'));
+  var sortKey = null, sortDir = -1;
+
+  // One "off" set per chip group, so severity and status filter
+  // independently. A single shared set would make de-selecting High also
+  // silently affect the status toggles.
+  var off = { sev: Object.create(null), status: Object.create(null) };
+
+  function apply() {
+    var term = (q && q.value || '').trim().toLowerCase();
+    var wantProduct = product ? product.value : '';
+    var wantTarget = target ? target.value : '';
+    var shown = 0;
+
+    rows.forEach(function (r) {
+      var ok =
+        !off.sev[r.getAttribute('data-sev')] &&
+        !off.status[r.getAttribute('data-status')] &&
+        (!wantProduct || r.getAttribute('data-product') === wantProduct) &&
+        (!wantTarget || r.getAttribute('data-target') === wantTarget) &&
+        (!term || (r.getAttribute('data-hay') || '').indexOf(term) !== -1);
+      r.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    });
+
+    if (count) {
+      count.textContent =
+        shown === rows.length
+          ? 'Showing all ' + rows.length + ' listed issues.'
+          : 'Showing ' + shown + ' of ' + rows.length + ' listed issues.';
+    }
+  }
+
+  function sortBy(key) {
+    if (!key) return;
+    if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = -1; }
+    var num = rows.every(function (r) {
+      var v = r.getAttribute('data-s-' + key);
+      return v !== null && v !== '' && !isNaN(Number(v));
+    });
+    rows.sort(function (a, b) {
+      var x = a.getAttribute('data-s-' + key) || '', y = b.getAttribute('data-s-' + key) || '';
+      if (num) { x = Number(x); y = Number(y); }
+      return x < y ? sortDir : x > y ? -sortDir : 0;
+    });
+    rows.forEach(function (r) { tbody.appendChild(r); });
+    Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th) {
+      var a = th.querySelector('.arrow');
+      if (a) a.textContent = th.getAttribute('data-key') === key ? (sortDir === -1 ? ' \u2193' : ' \u2191') : '';
+    });
+  }
+
+  Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th) {
+    th.addEventListener('click', function () { sortBy(th.getAttribute('data-key')); });
+  });
+
+  chips.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var group = b.getAttribute('data-f');
+      var value = b.getAttribute('data-v');
+      off[group][value] = !off[group][value];
+      b.setAttribute('aria-pressed', off[group][value] ? 'false' : 'true');
+      apply();
+    });
+  });
+
+  if (q) q.addEventListener('input', apply);
+  if (product) product.addEventListener('change', apply);
+  if (target) target.addEventListener('change', apply);
+
+  if (reset) reset.addEventListener('click', function () {
+    if (q) q.value = '';
+    if (product) product.value = '';
+    if (target) target.value = '';
+    off = { sev: Object.create(null), status: Object.create(null) };
+    chips.forEach(function (b) { b.setAttribute('aria-pressed', 'true'); });
+    apply();
+  });
+
+  apply();
+})();
+</script>
+</body></html>
