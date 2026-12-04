@@ -23,8 +23,7 @@ export SNYK_TOKEN=your-token
 | Path | What it is |
 | --- | --- |
 | `snyk-auto-report.mjs` | The script. Run it with Node. |
-| `templates/` | Sample input CSVs, one per Snyk product. Use them to see the expected format. |
-| `reports/` | A sample report (`snyk-report` as PDF, HTML, CSV and JSON), from a scan of the DVWA demo app. |
+| `Snyk Demo Report/` | A sample report (`snyk-report` as PDF, HTML, CSV and JSON), from a scan of the DVWA demo app. |
 
 ## Run it
 
