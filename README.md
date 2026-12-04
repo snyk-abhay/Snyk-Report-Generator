@@ -1,4 +1,4 @@
-# Snyk Auto Report Generator
+# Snyk Report Generator
 
 Creates a full vulnerability report (HTML, PDF, CSV or JSON) from your Snyk data, with every
 finding included. Snyk's own PDF export stops at 50 rows.
