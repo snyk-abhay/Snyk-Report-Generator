@@ -31,6 +31,19 @@ export SNYK_TOKEN=your-token
 node snyk-auto-report.mjs
 ```
 
+You will see this:
+
+```text
+abhay@J6P2P7FVMP dist % node snyk-auto-report.mjs
+
+> Where should the vulnerability data come from?
+  1. Pull a full export from Snyk  Export API: every field, but lags new scans by about 2 hours
+  2. Pull live results from Snyk  Issues API: includes scans that just finished; no EPSS or KEV
+  3. Use a CSV I already exported  Reports tab download, or a saved export
+  4. Scan a local folder with the Snyk CLI  snyk code test + snyk test; shows the code at every data-flow step
+? number, or text to filter
+```
+
 Answer the questions as they appear (type a number, or press Enter for the default):
 
 1. **Where should the data come from?**
